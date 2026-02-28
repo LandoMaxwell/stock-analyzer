@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - A股股市分析系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="jumbotron bg-primary text-white p-5 rounded mb-4">
+            <h1 class="display-4"><i class="fas fa-chart-line"></i> A股股市分析系统</h1>
+            <p class="lead">基于技术指标的专业股票筛选和分析平台</p>
+            <hr class="my-4">
+            <p>提供历史K线数据查询、技术指标计算和智能筛选功能</p>
+            <a class="btn btn-light btn-lg" href="/search" role="button">
+                <i class="fas fa-search"></i> 开始查询股票
+            </a>
+            <a class="btn btn-outline-light btn-lg ms-2" href="/filter" role="button">
+                <i class="fas fa-filter"></i> 技术指标筛选
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-search fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">股票查询</h5>
+                <p class="card-text">快速查询任意A股股票的历史K线数据，支持日线、周线、月线等多种周期</p>
+                <a href="/search" class="btn btn-primary">开始查询</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-area fa-3x text-success mb-3"></i>
+                <h5 class="card-title">技术指标</h5>
+                <p class="card-text">计算MA、MACD、RSI、KDJ、布林带等多种技术指标，辅助投资决策</p>
+                <a href="/search" class="btn btn-success">查看指标</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-filter fa-3x text-warning mb-3"></i>
+                <h5 class="card-title">智能筛选</h5>
+                <p class="card-text">根据技术指标条件智能筛选股票，发现潜在投资机会</p>
+                <a href="/filter" class="btn btn-warning">开始筛选</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-lg-12">
+        <h3 class="mb-4">系统特性</h3>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-database text-info"></i> 数据源</h5>
+                <p class="card-text">
+                    <ul>
+                        <li>实时数据来自新浪财经、腾讯财经等免费数据源</li>
+                        <li>支持历史K线数据获取</li>
+                        <li>数据自动更新，确保信息准确性</li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-calculator text-info"></i> 技术指标</h5>
+                <p class="card-text">
+                    <ul>
+                        <li>移动平均线 (MA5, MA10, MA20, MA60)</li>
+                        <li>MACD (指数平滑异同移动平均线)</li>
+                        <li>RSI (相对强弱指数)</li>
+                        <li>KDJ (随机指标)</li>
+                        <li>布林带 (BOLL)</li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-crosshairs text-info"></i> 筛选条件</h5>
+                <p class="card-text">
+                    <ul>
+                        <li>均线突破筛选</li>
+                        <li>MACD金叉/死叉筛选</li>
+                        <li>RSI超买/超卖筛选</li>
+                        <li>多条件组合筛选</li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-chart-line text-info"></i> 可视化</h5>
+                <p class="card-text">
+                    <ul>
+                        <li>交互式K线图表</li>
+                        <li>技术指标叠加显示</li>
+                        <li>多时间周期切换</li>
+                        <li>响应式设计，支持移动端</li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 页面加载完成后的初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('A股股市分析系统首页已加载');
+    });
+</script>
+{% endblock %}

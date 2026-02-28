@@ -1,0 +1,428 @@
+{% extends "base.html" %}
+
+{% block title %}股票查询 - A股股市分析系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <h2><i class="fas fa-search"></i> 股票查询</h2>
+        <p class="text-muted">查询A股股票的历史K线数据和技术指标</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-body">
+                <form id="searchForm">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label for="stockCode" class="form-label">股票代码</label>
+                            <input type="text" class="form-control" id="stockCode" placeholder="例：000001" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="period" class="form-label">时间周期</label>
+                            <select class="form-select" id="period">
+                                <option value="daily">日线</option>
+                                <option value="weekly">周线</option>
+                                <option value="monthly">月线</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="startDate" class="form-label">开始日期</label>
+                            <input type="date" class="form-control" id="startDate">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="endDate" class="form-label">结束日期</label>
+                            <input type="date" class="form-control" id="endDate">
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> 查询
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="clearBtn">
+                                <i class="fas fa-times"></i> 清除
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line"></i> K线图表</h5>
+            </div>
+            <div class="card-body">
+                <div id="klineChart" style="height: 500px;"></div>
+                <div id="chartLoading" class="text-center" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                    <p class="mt-2">正在加载数据...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> 股票信息</h5>
+            </div>
+            <div class="card-body">
+                <div id="stockInfo">
+                    <p class="text-muted">请先查询股票信息</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar"></i> 技术指标</h5>
+            </div>
+            <div class="card-body">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ma5Check" checked>
+                    <label class="form-check-label" for="ma5Check">MA5</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ma10Check" checked>
+                    <label class="form-check-label" for="ma10Check">MA10</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ma20Check">
+                    <label class="form-check-label" for="ma20Check">MA20</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ma60Check">
+                    <label class="form-check-label" for="ma60Check">MA60</label>
+                </div>
+                <hr>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="macdCheck">
+                    <label class="form-check-label" for="macdCheck">MACD</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="rsiCheck">
+                    <label class="form-check-label" for="rsiCheck">RSI</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="kdjCheck">
+                    <label class="form-check-label" for="kdjCheck">KDJ</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="bbCheck">
+                    <label class="form-check-label" for="bbCheck">布林带</label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 提示信息 -->
+<div id="alertContainer"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentStockData = null;
+let currentIndicators = null;
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 设置默认日期
+    const today = new Date();
+    const oneYearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+    
+    document.getElementById('endDate').value = today.toISOString().split('T')[0];
+    document.getElementById('startDate').value = oneYearAgo.toISOString().split('T')[0];
+    
+    // 绑定事件
+    document.getElementById('searchForm').addEventListener('submit', handleSearch);
+    document.getElementById('clearBtn').addEventListener('click', handleClear);
+    
+    // 绑定技术指标复选框事件
+    const indicatorChecks = ['ma5Check', 'ma10Check', 'ma20Check', 'ma60Check', 'macdCheck', 'rsiCheck', 'kdjCheck', 'bbCheck'];
+    indicatorChecks.forEach(id => {
+        document.getElementById(id).addEventListener('change', updateChart);
+    });
+});
+
+// 处理搜索
+async function handleSearch(e) {
+    e.preventDefault();
+    
+    const stockCode = document.getElementById('stockCode').value.trim();
+    const period = document.getElementById('period').value;
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    
+    if (!stockCode) {
+        showAlert('请输入股票代码', 'warning');
+        return;
+    }
+    
+    showLoading(true);
+    
+    try {
+        // 获取K线数据
+        const klineResponse = await fetch(`/api/stock_kline?code=${stockCode}&period=${period}&start_date=${startDate}&end_date=${endDate}`);
+        const klineResult = await klineResponse.json();
+        
+        if (!klineResult.success) {
+            throw new Error(klineResult.error || '获取K线数据失败');
+        }
+        
+        currentStockData = klineResult.data;
+        
+        // 获取技术指标
+        const indicatorResponse = await fetch(`/api/indicators?code=${stockCode}&period=${period}&start_date=${startDate}&end_date=${endDate}`);
+        const indicatorResult = await indicatorResponse.json();
+        
+        if (indicatorResult.success) {
+            currentIndicators = indicatorResult.data;
+        }
+        
+        // 更新图表
+        updateChart();
+        
+        // 更新股票信息
+        updateStockInfo(stockCode);
+        
+        showAlert('数据加载成功', 'success');
+        
+    } catch (error) {
+        showAlert('查询失败: ' + error.message, 'danger');
+    } finally {
+        showLoading(false);
+    }
+}
+
+// 更新图表
+function updateChart() {
+    if (!currentStockData || currentStockData.length === 0) {
+        return;
+    }
+    
+    const traces = [];
+    
+    // K线图
+    const candlestick = {
+        x: currentStockData.map(d => d.date),
+        open: currentStockData.map(d => d.open),
+        high: currentStockData.map(d => d.high),
+        low: currentStockData.map(d => d.low),
+        close: currentStockData.map(d => d.close),
+        type: 'candlestick',
+        name: 'K线',
+        increasing: { line: { color: 'red' } },
+        decreasing: { line: { color: 'green' } }
+    };
+    traces.push(candlestick);
+    
+    // 成交量
+    const volume = {
+        x: currentStockData.map(d => d.date),
+        y: currentStockData.map(d => d.volume),
+        type: 'bar',
+        name: '成交量',
+        yaxis: 'y2',
+        marker: { color: 'blue' }
+    };
+    traces.push(volume);
+    
+    // 技术指标
+    if (currentIndicators) {
+        const dates = currentIndicators.dates;
+        
+        // 移动平均线
+        if (document.getElementById('ma5Check').checked && currentIndicators.ma5) {
+            traces.push({
+                x: dates,
+                y: currentIndicators.ma5,
+                type: 'scatter',
+                mode: 'lines',
+                name: 'MA5',
+                line: { color: 'orange' }
+            });
+        }
+        
+        if (document.getElementById('ma10Check').checked && currentIndicators.ma10) {
+            traces.push({
+                x: dates,
+                y: currentIndicators.ma10,
+                type: 'scatter',
+                mode: 'lines',
+                name: 'MA10',
+                line: { color: 'purple' }
+            });
+        }
+        
+        if (document.getElementById('ma20Check').checked && currentIndicators.ma20) {
+            traces.push({
+                x: dates,
+                y: currentIndicators.ma20,
+                type: 'scatter',
+                mode: 'lines',
+                name: 'MA20',
+                line: { color: 'brown' }
+            });
+        }
+        
+        if (document.getElementById('ma60Check').checked && currentIndicators.ma60) {
+            traces.push({
+                x: dates,
+                y: currentIndicators.ma60,
+                type: 'scatter',
+                mode: 'lines',
+                name: 'MA60',
+                line: { color: 'pink' }
+            });
+        }
+        
+        // 布林带
+        if (document.getElementById('bbCheck').checked && currentIndicators.bb_upper) {
+            traces.push({
+                x: dates,
+                y: currentIndicators.bb_upper,
+                type: 'scatter',
+                mode: 'lines',
+                name: '布林带上轨',
+                line: { color: 'gray', dash: 'dash' }
+            });
+            
+            traces.push({
+                x: dates,
+                y: currentIndicators.bb_middle,
+                type: 'scatter',
+                mode: 'lines',
+                name: '布林带中轨',
+                line: { color: 'blue', dash: 'dash' }
+            });
+            
+            traces.push({
+                x: dates,
+                y: currentIndicators.bb_lower,
+                type: 'scatter',
+                mode: 'lines',
+                name: '布林带下轨',
+                line: { color: 'gray', dash: 'dash' }
+            });
+        }
+    }
+    
+    const layout = {
+        title: '股票K线图',
+        xaxis: { title: '日期' },
+        yaxis: { title: '价格', domain: [0.3, 1] },
+        yaxis2: { title: '成交量', domain: [0, 0.2], anchor: 'x' },
+        legend: { x: 0, y: 1 },
+        height: 500
+    };
+    
+    Plotly.newPlot('klineChart', traces, layout);
+}
+
+// 更新股票信息
+async function updateStockInfo(stockCode) {
+    try {
+        const response = await fetch('/api/stock_list');
+        const result = await response.json();
+        
+        if (result.success) {
+            const stock = result.data.find(s => s.code === stockCode);
+            if (stock) {
+                document.getElementById('stockInfo').innerHTML = `
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>代码:</strong> ${stock.code}
+                        </div>
+                        <div class="col-6">
+                            <strong>名称:</strong> ${stock.name}
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-6">
+                            <strong>当前价:</strong> ${stock.price.toFixed(2)}
+                        </div>
+                        <div class="col-6">
+                            <strong>涨跌幅:</strong> <span class="${stock.change_percent >= 0 ? 'text-success' : 'text-danger'}">${stock.change_percent.toFixed(2)}%</span>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-6">
+                            <strong>成交量:</strong> ${(stock.volume / 10000).toFixed(2)}万
+                        </div>
+                        <div class="col-6">
+                            <strong>市值:</strong> ${(stock.market_value / 100000000).toFixed(2)}亿
+                        </div>
+                    </div>
+                `;
+            }
+        }
+    } catch (error) {
+        console.error('获取股票信息失败:', error);
+    }
+}
+
+// 处理清除
+function handleClear() {
+    document.getElementById('searchForm').reset();
+    document.getElementById('klineChart').innerHTML = '';
+    document.getElementById('stockInfo').innerHTML = '<p class="text-muted">请先查询股票信息</p>';
+    currentStockData = null;
+    currentIndicators = null;
+    
+    // 重置日期
+    const today = new Date();
+    const oneYearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+    
+    document.getElementById('endDate').value = today.toISOString().split('T')[0];
+    document.getElementById('startDate').value = oneYearAgo.toISOString().split('T')[0];
+}
+
+// 显示加载状态
+function showLoading(show) {
+    const loadingElement = document.getElementById('chartLoading');
+    const chartElement = document.getElementById('klineChart');
+    
+    if (show) {
+        loadingElement.style.display = 'block';
+        chartElement.style.display = 'none';
+    } else {
+        loadingElement.style.display = 'none';
+        chartElement.style.display = 'block';
+    }
+}
+
+// 显示提示信息
+function showAlert(message, type) {
+    const alertContainer = document.getElementById('alertContainer');
+    const alertId = 'alert-' + Date.now();
+    
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show`;
+    alert.id = alertId;
+    alert.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    alertContainer.appendChild(alert);
+    
+    // 3秒后自动关闭
+    setTimeout(() => {
+        const alertElement = document.getElementById(alertId);
+        if (alertElement) {
+            alertElement.remove();
+        }
+    }, 3000);
+}
+</script>
+{% endblock %}

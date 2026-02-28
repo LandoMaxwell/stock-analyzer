@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+
+{% block title %}技术指标筛选 - A股股市分析系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <h2><i class="fas fa-filter"></i> 技术指标筛选</h2>
+        <p class="text-muted">根据技术指标条件智能筛选A股股票</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-cogs"></i> 筛选条件设置</h5>
+            </div>
+            <div class="card-body">
+                <form id="filterForm">
+                    <!-- 均线突破 -->
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="maCrossEnable">
+                            <label class="form-check-label" for="maCrossEnable">
+                                <strong>均线突破</strong>
+                            </label>
+                        </div>
+                        <div id="maCrossOptions" class="ms-4 mt-2" style="display: none;">
+                            <div class="mb-2">
+                                <label class="form-label">均线周期</label>
+                                <select class="form-select form-select-sm" id="maPeriod">
+                                    <option value="5">MA5</option>
+                                    <option value="10">MA10</option>
+                                    <option value="20">MA20</option>
+                                    <option value="60">MA60</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">突破类型</label>
+                                <select class="form-select form-select-sm" id="maCrossType">
+                                    <option value="above">股价上穿均线</option>
+                                    <option value="below">股价下穿均线</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MACD金叉/死叉 -->
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="macdCrossEnable">
+                            <label class="form-check-label" for="macdCrossEnable">
+                                <strong>MACD金叉/死叉</strong>
+                            </label>
+                        </div>
+                        <div id="macdCrossOptions" class="ms-4 mt-2" style="display: none;">
+                            <div class="mb-2">
+                                <label class="form-label">交叉类型</label>
+                                <select class="form-select form-select-sm" id="macdCrossType">
+                                    <option value="golden">MACD金叉</option>
+                                    <option value="death">MACD死叉</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RSI超买超卖 -->
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="rsiExtremeEnable">
+                            <label class="form-check-label" for="rsiExtremeEnable">
+                                <strong>RSI超买超卖</strong>
+                            </label>
+                        </div>
+                        <div id="rsiExtremeOptions" class="ms-4 mt-2" style="display: none;">
+                            <div class="mb-2">
+                                <label class="form-label">RSI周期</label>
+                                <select class="form-select form-select-sm" id="rsiPeriod">
+                                    <option value="6">RSI6</option>
+                                    <option value="12">RSI12</option>
+                                    <option value="14">RSI14</option>
+                                    <option value="24">RSI24</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">极值类型</label>
+                                <select class="form-select form-select-sm" id="rsiExtremeType">
+                                    <option value="overbought">RSI超买 (>70)</option>
+                                    <option value="oversold">RSI超卖 (<30)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> 开始筛选
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="clearFilterBtn">
+                            <i class="fas fa-times"></i> 清除条件
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 筛选说明 -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> 筛选说明</h5>
+            </div>
+            <div class="card-body">
+                <small>
+                    <p><strong>均线突破：</strong></p>
+                    <ul>
+                        <li>股价上穿均线：可能预示上涨趋势开始</li>
+                        <li>股价下穿均线：可能预示下跌趋势开始</li>
+                    </ul>
+                    
+                    <p><strong>MACD金叉/死叉：</strong></p>
+                    <ul>
+                        <li>MACD金叉：快线上穿慢线，买入信号</li>
+                        <li>MACD死叉：快线下穿慢线，卖出信号</li>
+                    </ul>
+                    
+                    <p><strong>RSI超买超卖：</strong></p>
+                    <ul>
+                        <li>RSI超买：RSI>70，可能面临回调</li>
+                        <li>RSI超卖：RSI<30，可能面临反弹</li>
+                    </ul>
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-list"></i> 筛选结果</h5>
+                <span id="resultCount" class="badge bg-primary">0 只股票</span>
+            </div>
+            <div class="card-body">
+                <div id="filterLoading" class="text-center" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">筛选中...</span>
+                    </div>
+                    <p class="mt-2">正在筛选股票，请稍候...</p>
+                </div>
+                
+                <div id="filterResults">
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-filter fa-3x mb-3"></i>
+                        <p>请设置筛选条件并点击"开始筛选"</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 提示信息 -->
+<div id="alertContainer"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 绑定筛选条件复选框事件
+    document.getElementById('maCrossEnable').addEventListener('change', function() {
+        document.getElementById('maCrossOptions').style.display = this.checked ? 'block' : 'none';
+    });
+    
+    document.getElementById('macdCrossEnable').addEventListener('change', function() {
+        document.getElementById('macdCrossOptions').style.display = this.checked ? 'block' : 'none';
+    });
+    
+    document.getElementById('rsiExtremeEnable').addEventListener('change', function() {
+        document.getElementById('rsiExtremeOptions').style.display = this.checked ? 'block' : 'none';
+    });
+    
+    // 绑定表单事件
+    document.getElementById('filterForm').addEventListener('submit', handleFilter);
+    document.getElementById('clearFilterBtn').addEventListener('click', handleClearFilter);
+});
+
+// 处理筛选
+async function handleFilter(e) {
+    e.preventDefault();
+    
+    const filters = [];
+    
+    // 收集均线突破条件
+    if (document.getElementById('maCrossEnable').checked) {
+        filters.push({
+            type: 'ma_cross',
+            params: {
+                period: parseInt(document.getElementById('maPeriod').value),
+                cross_type: document.getElementById('maCrossType').value
+            }
+        });
+    }
+    
+    // 收集MACD金叉/死叉条件
+    if (document.getElementById('macdCrossEnable').checked) {
+        filters.push({
+            type: 'macd_cross',
+            params: {
+                cross_type: document.getElementById('macdCrossType').value
+            }
+        });
+    }
+    
+    // 收集RSI超买超卖条件
+    if (document.getElementById('rsiExtremeEnable').checked) {
+        filters.push({
+            type: 'rsi_extreme',
+            params: {
+                period: parseInt(document.getElementById('rsiPeriod').value),
+                extreme_type: document.getElementById('rsiExtremeType').value
+            }
+        });
+    }
+    
+    if (filters.length === 0) {
+        showAlert('请至少选择一个筛选条件', 'warning');
+        return;
+    }
+    
+    showFilterLoading(true);
+    
+    try {
+        const response = await fetch('/api/filter_stocks', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ filters: filters })
+        });
+        
+        const result = await response.json();
+        
+        if (!result.success) {
+            throw new Error(result.error || '筛选失败');
+        }
+        
+        displayFilterResults(result.data);
+        showAlert(`筛选完成，找到 ${result.data.length} 只符合条件的股票`, 'success');
+        
+    } catch (error) {
+        showAlert('筛选失败: ' + error.message, 'danger');
+    } finally {
+        showFilterLoading(false);
+    }
+}
+
+// 显示筛选结果
+function displayFilterResults(stocks) {
+    const resultsContainer = document.getElementById('filterResults');
+    const resultCount = document.getElementById('resultCount');
+    
+    resultCount.textContent = `${stocks.length} 只股票`;
+    
+    if (stocks.length === 0) {
+        resultsContainer.innerHTML = `
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-search fa-3x mb-3"></i>
+                <p>没有找到符合条件的股票</p>
+                <p class="small">请尝试调整筛选条件</p>
+            </div>
+        `;
+        return;
+    }
+    
+    let html = `
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>代码</th>
+                        <th>名称</th>
+                        <th>当前价</th>
+                        <th>涨跌幅</th>
+                        <th>成交量</th>
+                        <th>市值</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    stocks.forEach(stock => {
+        const changeClass = stock.change_percent >= 0 ? 'text-success' : 'text-danger';
+        const changeIcon = stock.change_percent >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+        
+        html += `
+            <tr>
+                <td><strong>${stock.code}</strong></td>
+                <td>${stock.name}</td>
+                <td>${stock.price.toFixed(2)}</td>
+                <td class="${changeClass}">
+                    <i class="fas ${changeIcon}"></i> ${stock.change_percent.toFixed(2)}%
+                </td>
+                <td>${(stock.volume / 10000).toFixed(2)}万</td>
+                <td>${(stock.market_value / 100000000).toFixed(2)}亿</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewStockDetail('${stock.code}')">
+                        <i class="fas fa-eye"></i> 查看
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    resultsContainer.innerHTML = html;
+}
+
+// 查看股票详情
+function viewStockDetail(stockCode) {
+    // 跳转到搜索页面并预填股票代码
+    window.open(`/search?code=${stockCode}`, '_blank');
+}
+
+// 处理清除筛选条件
+function handleClearFilter() {
+    document.getElementById('filterForm').reset();
+    
+    // 隐藏所有选项
+    document.getElementById('maCrossOptions').style.display = 'none';
+    document.getElementById('macdCrossOptions').style.display = 'none';
+    document.getElementById('rsiExtremeOptions').style.display = 'none';
+    
+    // 清空结果
+    document.getElementById('filterResults').innerHTML = `
+        <div class="text-center text-muted py-5">
+            <i class="fas fa-filter fa-3x mb-3"></i>
+            <p>请设置筛选条件并点击"开始筛选"</p>
+        </div>
+    `;
+    
+    document.getElementById('resultCount').textContent = '0 只股票';
+}
+
+// 显示筛选加载状态
+function showFilterLoading(show) {
+    const loadingElement = document.getElementById('filterLoading');
+    const resultsElement = document.getElementById('filterResults');
+    
+    if (show) {
+        loadingElement.style.display = 'block';
+        resultsElement.style.display = 'none';
+    } else {
+        loadingElement.style.display = 'none';
+        resultsElement.style.display = 'block';
+    }
+}
+
+// 显示提示信息
+function showAlert(message, type) {
+    const alertContainer = document.getElementById('alertContainer');
+    const alertId = 'alert-' + Date.now();
+    
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show`;
+    alert.id = alertId;
+    alert.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    alertContainer.appendChild(alert);
+    
+    // 3秒后自动关闭
+    setTimeout(() => {
+        const alertElement = document.getElementById(alertId);
+        if (alertElement) {
+            alertElement.remove();
+        }
+    }, 3000);
+}
+</script>
+{% endblock %}
